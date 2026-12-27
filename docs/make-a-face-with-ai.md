@@ -9,7 +9,7 @@ OpenBeat saves faces as `.openbeat` files. An AI assistant that can run Python a
 
 If your assistant cannot create files, ask it for the finished Python script and run that yourself with Python 3.
 
-The file can also be opened in the [web editor](editor/), for changes that these instructions do not cover.
+The file can also be opened in the [web editor](https://expertsunny.github.io/openbeat/editor/), for changes that these instructions do not cover.
 
 Example requests:
 

@@ -2,6 +2,8 @@
 
 A private Android app for beatXP smartwatches. It pairs with the watch, shows your stats, and makes custom watch faces, without an account, telemetry or any network access.
 
+**[Open the web face editor](https://expertsunny.github.io/openbeat/editor/)** to design a face in your browser.
+
 OpenBeat is an independent project. It is not made by, affiliated with or endorsed by beatXP or the makers of the watch firmware.
 
 > **Status:** version 0.8.0, early. It has been used with **one watch model, the beatXP Marv Neo (GloryFit firmware)**, and one phone. See [Supported watches](#supported-watches) and [What has been tested](#what-has-been-tested).
@@ -200,7 +202,7 @@ In the **Faces** tab, tap **New face** or an existing one. Changes are saved aut
 
 ## Web editor
 
-[`docs/editor/`](docs/editor) is a web page for designing faces in detail. It exports `.openbeat` files, which OpenBeat 0.9.0 and newer can import.
+**[Open the editor](https://expertsunny.github.io/openbeat/editor/)** to design faces in detail in your browser. Its source is in [`docs/editor/`](docs/editor). It exports `.openbeat` files, which OpenBeat 0.9.0 and newer can import.
 
 - **Live parts:** hours, minutes, colon, AM/PM, weekday, day, month, steps, heart rate and battery. Each has its own place, font, size, colour or gradient, outline and glow. Digits can be stacked, words can be in any language, and you can use your own pictures for digits, words and battery levels.
 - **Artwork:** up to 100 texts, images, icons, emoji and shapes, which can be turned and layered. Images can be darkened, recoloured and blurred. You can pick, drop or paste several at once.
