@@ -1,6 +1,8 @@
 package onl.sunny.openbeat
 
+import onl.sunny.openbeat.protocol.Pixels
 import onl.sunny.openbeat.ui.ClockPosition
+import onl.sunny.openbeat.ui.CustomFace
 import onl.sunny.openbeat.ui.DigitStyle
 import onl.sunny.openbeat.ui.FaceDesign
 import onl.sunny.openbeat.ui.FaceFile
@@ -8,6 +10,7 @@ import onl.sunny.openbeat.ui.FaceItem
 import onl.sunny.openbeat.ui.FaceTheme
 import onl.sunny.openbeat.ui.PhotoCrop
 import onl.sunny.openbeat.ui.Spot
+import onl.sunny.openbeat.ui.customFace
 import onl.sunny.openbeat.ui.faceDesign
 import onl.sunny.openbeat.ui.faceName
 import onl.sunny.openbeat.ui.faceValues
@@ -56,7 +59,7 @@ class FaceFileTest {
             zip("face.properties" to ByteArray(1_000_000)), zip("face.properties" to "name=A".toByteArray(), "photo" to ByteArray(30_000_000)),
         )
         bad.forEachIndexed { i, bytes -> assertThrows("File $i", IOException::class.java) { FaceFile.read(bytes.inputStream()) } }
-        assertThrows(IOException::class.java) { faceDesign(mapOf("format" to "2"), null) }
+        assertThrows(IOException::class.java) { faceDesign(mapOf("format" to "3"), null) }
     }
 
     @Test
@@ -76,5 +79,39 @@ class FaceFileTest {
         assertNull(result.promptColor)
         assertEquals(FaceDesign(), faceDesign(emptyMap(), null))
         assertEquals(40, faceName(mapOf("name" to "a".repeat(500))).length)
+    }
+
+    private fun custom(table: String): CustomFace {
+        // 14 pictures of 2 × 1 in the first row, and one of 3 × 2 below it. Every pixel is different.
+        val sheet = Pixels(28, 3, IntArray(28 * 3) { it })
+        return customFace(mapOf("width" to "240", "height" to "280", "parts" to table), sheet, byteArrayOf(1, 2), byteArrayOf(3))
+    }
+
+    @Test
+    fun partsAreCutFromTheSheet() {
+        val face = custom("HOUR_1,238,279,2,1,0;COLON,0,0,3,2,1;AM_PM,5,5,2,1,0")
+        val (hour, colon, half) = face.parts
+        assertEquals(14, hour.images.size)
+        assertArrayEquals(intArrayOf(26, 27), hour.images.last().argb)
+        assertArrayEquals(intArrayOf(28, 29, 30, 56, 57, 58), colon.images.single().argb)
+        assertEquals(listOf(0, 2, 0, 2), half.images.map { it.argb.first() })
+
+        val design = FaceDesign(theme = FaceTheme.CUSTOM, custom = face)
+        val back = FaceFile.read(FaceFile(faceValues("A", design), byteArrayOf(9), face.sheet, face.design).write().inputStream())
+        assertArrayEquals(face.sheet, back.parts)
+        assertArrayEquals(face.design, back.design)
+        assertEquals("2", back.values["format"])
+        assertEquals(face.table, back.values["parts"])
+        assertThrows(IOException::class.java) { faceDesign(back.values, null) }
+    }
+
+    @Test
+    fun badPartsAreRefused() {
+        val bad = listOf(
+            "", "HOUR_1", "HOUR_1,0,0,2,1", "HOUR_1,0,0,2,1,0,0", "NOPE,0,0,2,1,0", "BACKGROUND,0,0,2,1,0", "HOUR_1,239,0,2,1,0", "HOUR_1,-1,0,2,1,0",
+            "HOUR_1,0,0,0,1,0", "HOUR_1,0,0,3,1,0", "HOUR_1,0,0,2,1,3", "HOUR_1,0,0,2,1,-1", "HOUR_1,0,0,2,4,0", "COLON,0,0,2147483647,1,0",
+            "HOUR_1,0,0,2,1,0;HOUR_1,9,9,2,1,0", "HOUR_1,x,0,2,1,0",
+        )
+        for (table in bad) assertThrows(table, IOException::class.java) { custom(table) }
     }
 }

@@ -37,7 +37,7 @@ Limits to state in the app:
 ## Watch face
 
 - [x] First face on the real watch: plain black, 123 KB in 12 s, confirmed by the watch (2026-12-25).
-- [ ] A face with a photo, which is several times larger.
+- [ ] A photo face made in the app. One from the web editor with a full-screen picture works (2026-12-28).
 - [x] The user looked at it on the watch and said it looks right.
 - [ ] AM/PM mark (built in 0.4.1): look at it on the watch, also with the watch set to 24-hour time.
 - [ ] Items dragged to other places (built in 0.5.0): look at one such face on the watch.
@@ -46,4 +46,6 @@ Limits to state in the app:
 - [ ] Find out which charge each of the five battery levels stands for.
 - [x] Import on the phone, and the root@kurumi face on the watch: the user said both work (0.8.0, 2026-12-25).
 - [ ] Export, duplicate, rename and delete: only tried on the emulator so far.
+- [x] A face from the web editor (0.9.0): imported on the phone, and the user said it looks right on the watch (2026-12-28).
+- [ ] A web editor face whose live parts overlap: look at one on the watch.
 - [ ] Animated faces: beatXP's face builder has none. Ask whether any built-in or store face moves.

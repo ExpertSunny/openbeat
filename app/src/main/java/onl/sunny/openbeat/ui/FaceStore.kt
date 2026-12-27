@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import onl.sunny.openbeat.protocol.Pixels
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
@@ -76,7 +77,7 @@ class FaceStore(private val context: Context) {
                 val file = file(id).inputStream().use { FaceFile.read(it) }
                 val photo = file.photo?.let(::decode)
                 if (photo != null) lastPhoto = photo to file.photo
-                _open.value = OpenFace(id, faceName(file.values), faceDesign(file.values, photo))
+                _open.value = OpenFace(id, faceName(file.values), faceDesign(file.values, photo, custom(file)))
             }
         }
     }
@@ -129,7 +130,7 @@ class FaceStore(private val context: Context) {
                 val input = context.contentResolver.openInputStream(from) ?: throw IOException("The file could not be opened")
                 val file = input.use { FaceFile.read(it) }
                 val photo = file.photo?.let { decode(it) ?: throw IOException("Its photo is damaged") }
-                val face = OpenFace(newId(), faceName(file.values), faceDesign(file.values, photo))
+                val face = OpenFace(newId(), faceName(file.values), faceDesign(file.values, photo, custom(file)))
                 // Written anew, so only what OpenBeat understood is kept.
                 write(face)
                 _notice.value = "Imported \"${face.name}\"."
@@ -146,7 +147,7 @@ class FaceStore(private val context: Context) {
         val design = withContext(worker) {
             runCatching {
                 val file = file(id).inputStream().use { FaceFile.read(it) }
-                faceDesign(file.values, file.photo?.let(::decode))
+                faceDesign(file.values, file.photo?.let(::decode), custom(file))
             }.getOrNull()
         } ?: return null
         return withContext(Dispatchers.Default) { draw(design) }
@@ -184,7 +185,23 @@ class FaceStore(private val context: Context) {
 
     private fun file(id: String) = File(folder, "$id.$EXTENSION")
 
-    private fun bytes(face: OpenFace) = FaceFile(faceValues(face.name, face.design), face.design.photo?.let(::encode)).write()
+    private fun bytes(face: OpenFace) = face.design.run {
+        FaceFile(faceValues(face.name, this), photo?.let(::encode), custom?.sheet, custom?.design).write()
+    }
+
+    /** What the web editor made, or null for a face made in the app. */
+    private fun custom(file: FaceFile): CustomFace? {
+        if (!isCustom(file.values)) return null
+        val sheet = file.parts ?: throw IOException("Its pictures are missing")
+        val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(sheet, 0, sheet.size, options)
+        if (options.outWidth <= 0 || options.outHeight <= 0) throw IOException("Its pictures are damaged")
+        if (options.outWidth.toLong() * options.outHeight > MAX_PIXELS) throw IOException("Its pictures are too large")
+        val bitmap = BitmapFactory.decodeByteArray(sheet, 0, sheet.size) ?: throw IOException("Its pictures are damaged")
+        val argb = IntArray(bitmap.width * bitmap.height)
+        bitmap.getPixels(argb, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+        return customFace(file.values, Pixels(bitmap.width, bitmap.height, argb), sheet, file.design)
+    }
 
     private fun write(face: OpenFace) {
         folder.mkdirs()

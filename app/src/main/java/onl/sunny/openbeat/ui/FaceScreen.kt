@@ -99,9 +99,53 @@ fun FaceScreen(
         if (screen == null) {
             item { Panel { Text("Connect your watch once, so OpenBeat can ask it which faces it accepts.", color = Palette.muted) } }
         } else if (face != null) {
-            item(face.id) { Editor(state, FaceRenderer(screen), face.design, store::save, onSend, onSeen, screen.maxFaceBytes) }
+            item(face.id) {
+                val renderer = FaceRenderer(screen)
+                if (face.design.custom != null) CustomFacePage(state, renderer, face.design, face.design.custom, onSend, onSeen)
+                else Editor(state, renderer, face.design, store::save, onSend, onSeen, screen.maxFaceBytes)
+            }
             item { FileActions(face, store, onOpen, onBack) }
         }
+    }
+}
+
+/** For a face from the web editor: it can be sent, but its pictures are finished. */
+@Composable
+private fun CustomFacePage(
+    state: WatchState, renderer: FaceRenderer, design: FaceDesign, custom: CustomFace, onSend: (ByteArray) -> Unit, onSeen: () -> Unit,
+) {
+    val screen = state.paired?.screen ?: return
+    val scope = rememberCoroutineScope()
+    val now = remember { LocalDateTime.now() }
+    var tooBig by remember { mutableStateOf(false) }
+    val background = remember(screen, design.photo) { renderer.background(design.photo, design.crop, design.backgroundColor) }
+    val fits = renderer.fits(custom)
+    val picture = remember(background, custom) { renderer.picture(background, if (fits) custom.parts else emptyList(), now).asImageBitmap() }
+    androidx.compose.foundation.layout.Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            val shape = if (screen.round) CircleShape else RoundedCornerShape(36.dp)
+            Image(
+                picture, "Preview of the watch face with example readings",
+                Modifier.border(6.dp, Palette.raised, shape).padding(6.dp)
+                    .width(210.dp).aspectRatio(screen.width / screen.height.toFloat()).clip(shape),
+            )
+        }
+        if (fits) {
+            SendPanel(state, onSeen) {
+                scope.launch {
+                    val file = withContext(Dispatchers.Default) { renderer.file(background, custom.parts, now) }
+                    tooBig = file.size > screen.maxFaceBytes
+                    if (!tooBig) onSend(file)
+                }
+            }
+        } else {
+            Text(
+                "This face is for a screen of ${custom.width} × ${custom.height}. Your watch has ${screen.width} × ${screen.height}.",
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
+        if (tooBig) Text("This face is too big for the watch. Make its digits smaller or its background simpler.", color = MaterialTheme.colorScheme.error)
+        Panel { Text("Made in the web editor. To change it, export it and open the file there.", color = Palette.muted) }
     }
 }
 
@@ -209,7 +253,7 @@ private fun Editor(
         Panel {
             Label("Style")
             // What was dragged into place in one style makes no sense in the other.
-            Chips(FaceTheme.entries, { it.label }, { it == design.theme }) {
+            Chips(FaceTheme.entries - FaceTheme.CUSTOM, { it.label }, { it == design.theme }) {
                 if (it != design.theme) onDesign(design.copy(theme = it, placed = emptyMap()))
             }
         }

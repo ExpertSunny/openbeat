@@ -37,7 +37,8 @@ enum class DigitStyle(val label: String, private val family: String, private val
     val typeface: Typeface get() = Typeface.create(family, weight)
 }
 
-enum class FaceTheme(val label: String) { STANDARD("Standard"), TERMINAL("Terminal") }
+/** [CUSTOM] is for faces from the web editor, whose pictures come with the file. */
+enum class FaceTheme(val label: String) { STANDARD("Standard"), TERMINAL("Terminal"), CUSTOM("Web editor") }
 
 /** Where a photo sits: [zoom] of 1 just fills the screen, [x] and [y] run from 0 to 1 over what is cropped. */
 data class PhotoCrop(val zoom: Float = 1f, val x: Float = 0.5f, val y: Float = 0.5f) {
@@ -64,6 +65,8 @@ data class FaceDesign(
     val prompt: String = DEFAULT_PROMPT,
     /** For [prompt] and the sign after it. Null is the same as [color]. */
     val promptColor: Int? = null,
+    /** Only with [FaceTheme.CUSTOM], where it replaces everything but the photo. */
+    val custom: CustomFace? = null,
 ) {
     companion object {
         val EXTRAS = FaceItem.entries.toSet() - setOf(FaceItem.CLOCK, FaceItem.PROMPT, FaceItem.CURSOR)
@@ -118,6 +121,7 @@ class FaceRenderer(private val screen: WatchScreen) {
     fun items(design: FaceDesign, dayFirst: Boolean): Map<FaceItem, FacePicture> = when (design.theme) {
         FaceTheme.STANDARD -> standard(design.style, design.color, design.extras, dayFirst)
         FaceTheme.TERMINAL -> terminal(design, dayFirst)
+        FaceTheme.CUSTOM -> emptyMap()
     }
 
     private fun terminal(design: FaceDesign, dayFirst: Boolean): Map<FaceItem, FacePicture> {
@@ -284,8 +288,14 @@ class FaceRenderer(private val screen: WatchScreen) {
         return bitmap
     }
 
+    /** A face from the web editor is made for one size of screen. */
+    fun fits(face: CustomFace) = face.width == w && face.height == h
+
     /** All steps in one, for the gallery. */
     fun preview(design: FaceDesign, dayFirst: Boolean, now: LocalDateTime): Bitmap {
+        if (design.custom != null) {
+            return picture(background(design.photo, design.crop, design.backgroundColor), if (fits(design.custom)) design.custom.parts else emptyList(), now)
+        }
         val items = items(design, dayFirst)
         val spots = layout(design.theme).arrange(items.mapValues { it.value.block }, design.position, design.placed)
         val background = withFixedText(background(design.photo, design.crop, design.backgroundColor), items, spots)

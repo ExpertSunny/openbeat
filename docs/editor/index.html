@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Nothing may be loaded from or sent to anywhere: designs and photos stay in the browser. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="description" content="Design watch faces for OpenBeat in your browser. Nothing is uploaded.">
+<title>OpenBeat face editor</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='4' y='2' width='16' height='20' rx='5' fill='%23d8ff00'/%3E%3Cpath d='M12 8v5l3 2' stroke='%23111' stroke-width='2' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="editor.css">
+</head>
+<body>
+<header>
+  <strong class="brand">OpenBeat <span>faces</span></strong>
+  <input id="name" maxlength="40" aria-label="Face name" spellcheck="false">
+  <div class="group">
+    <button id="undo" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button>
+    <button id="redo" title="Redo (Ctrl+Y)" aria-label="Redo">↷</button>
+  </div>
+  <span class="gap"></span>
+  <button id="new">New</button>
+  <button id="open">Open</button>
+  <button id="export" class="primary">Export .openbeat</button>
+</header>
+<main>
+  <section id="left" aria-label="Layers">
+    <div class="head"><h2>Layers</h2><button id="add" aria-haspopup="true">+ Add</button></div>
+    <div class="quick"><button id="add-image">+ Images</button><button id="add-icon">+ Icon</button><button id="add-text">+ Text</button></div>
+    <div id="layers"></div>
+  </section>
+  <section id="stage" aria-label="Watch">
+    <div id="case"><canvas id="screen" width="240" height="280" aria-label="Preview of the watch face"></canvas><div id="grid" hidden></div><div id="over"></div></div>
+    <button id="grid-toggle" aria-pressed="false" title="Gridlines (G)"># Grid</button>
+    <div id="status" role="status"></div>
+  </section>
+  <section id="right" aria-label="Settings">
+    <div class="tabs" role="tablist">
+      <button id="tab-props" role="tab">Settings</button>
+      <button id="tab-sim" role="tab">View and test</button>
+    </div>
+    <div id="panel"></div>
+  </section>
+</main>
+<dialog id="dialog"></dialog>
+<div id="toast" role="alert"></div>
+<noscript>This editor needs JavaScript.</noscript>
+<script src="icons.js"></script>
+<script src="watch.js"></script>
+<script src="files.js"></script>
+<script src="editor.js"></script>
+</body>
+</html>

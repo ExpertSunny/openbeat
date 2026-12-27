@@ -20,6 +20,7 @@ OpenBeat is an independent project. It is not made by, affiliated with or endors
 - [Build and install](#build-and-install)
 - [Using the app](#using-the-app)
 - [Watch faces](#watch-faces)
+- [Web editor](#web-editor)
 - [Adding support for another watch](#adding-support-for-another-watch)
 - [Project structure](#project-structure)
 - [Troubleshooting](#troubleshooting)
@@ -55,6 +56,7 @@ OpenBeat is an independent project. It is not made by, affiliated with or endors
 - Colour or photo background
 - Weekday, date, AM/PM, steps, heart rate and battery, which you can drag into place
 - Gallery of saved faces, with import and export as `.openbeat` files
+- [Web editor](#web-editor) with layers, any font, pictures, shapes, gradients and glow
 - [Instructions for having an AI make a face](docs/make-a-face-with-ai.md)
 
 ## Privacy
@@ -112,7 +114,8 @@ Tested in December 2026 with a beatXP Marv Neo and a Pixel 8a running Android 17
 | Terminal face, with own prompt and colour | ✅ | ✅ | |
 | Importing a face | ✅ | ✅ | |
 | Exporting, duplicating, renaming, deleting | No watch needed | ✅ | On a real phone |
-| Face with a photo | | ✅ preview | On a watch |
+| Face with a photo, made in the app | | ✅ preview | On a watch |
+| Face from the web editor, with a full-screen picture and an added font | ✅ | ✅ | Overlapping live parts on a watch |
 | Dragged items | | ✅ preview | On a watch |
 | AM/PM with the watch set to 24 hours | | | On a watch |
 | Pinch to zoom a photo | | | Anywhere |
@@ -122,7 +125,7 @@ Tested in December 2026 with a beatXP Marv Neo and a Pixel 8a running Android 17
 
 "Synced" means that real readings arrived and were understood. Nobody has compared them with medical or reference equipment.
 
-There are 37 automated tests. They cover the messages of both firmware families, damaged and incomplete transfers, stat calculations, face layout and import. One checks that face files are byte for byte what the beatXP app makes from the same pictures.
+There are 39 automated tests. They cover the messages of both firmware families, damaged and incomplete transfers, stat calculations, face layout and import. One checks that face files are byte for byte what the beatXP app makes from the same pictures.
 
 ## Known limits
 
@@ -191,7 +194,30 @@ In the **Faces** tab, tap **New face** or an existing one. Changes are saved aut
 
 **With AI:** copy the instructions in [Make a watch face with AI](docs/make-a-face-with-ai.md) into an assistant, describe the face you want, and import the file it gives you. That page also documents the `.openbeat` format.
 
+**Web editor:** for full control over every part, use the [web editor](#web-editor).
+
 **How it works:** a face contains no code. It is a set of small pictures and a table that says what each one stands for and where it goes. OpenBeat draws the pictures, and the watch picks the ones that match the current time and readings.
+
+## Web editor
+
+[`docs/editor/`](docs/editor) is a web page for designing faces in detail. It exports `.openbeat` files, which OpenBeat 0.9.0 and newer can import.
+
+- **Live parts:** hours, minutes, colon, AM/PM, weekday, day, month, steps, heart rate and battery. Each has its own place, font, size, colour or gradient, outline and glow. Digits can be stacked, words can be in any language, and you can use your own pictures for digits, words and battery levels.
+- **Artwork:** up to 100 texts, images, icons, emoji and shapes, which can be turned and layered. Images can be darkened, recoloured and blurred. You can pick, drop or paste several at once.
+- **Transparency:** for every colour, and for each layer as a whole.
+- **Gridlines:** with adjustable spacing and optional snapping. They are never part of the face.
+- **Preview:** shows the colours the watch can display, with your own test values, and how much of the watch's space the face takes.
+- **Opens faces made in the app** too. Their fonts may look a little different, because the editor uses the fonts of your device.
+
+It is made for 240 × 280 screens. Everything happens in the browser: the page has no server part, and its security policy blocks it from connecting to anything. The open face is kept in the browser until you replace it. An exported file contains the original layers, including whole pictures and any font files you added, so check the licence of a font before you share the file.
+
+**Host it yourself:** the page is only static files, so any web host works. For GitHub Pages, open the repository's **Settings → Pages**, choose **Deploy from a branch**, then `main` and `/docs`. After a few minutes it is at `https://<user>.github.io/<repository>/editor/`.
+
+**Run it on your computer:** with Python installed, run this in the repository and open `http://localhost:8000`.
+
+```
+python -m http.server --bind 127.0.0.1 --directory docs/editor
+```
 
 ## Adding support for another watch
 
@@ -355,7 +381,7 @@ For code changes:
 - Run the tests and lint before opening a pull request.
 - Add tests for new watch messages, with made-up readings.
 - Say what you tried on a real watch and what you did not.
-- If you change the settings of faces, update [the AI guide](docs/make-a-face-with-ai.md) as well.
+- If you change the settings of faces, update [the AI guide](docs/make-a-face-with-ai.md) and the [web editor](docs/editor) as well.
 - Contributions are accepted under the same licence as the project, [GPL-3.0](LICENSE).
 - **Do not add network access, analytics or accounts.** Changes that do will not be accepted.
 
