@@ -144,7 +144,9 @@ Open work is listed in [TODO.md](TODO.md).
 
 ## Build and install
 
-There is no ready-made download yet, so you build the app yourself.
+**Download:** get the APK from the [latest release](https://github.com/ExpertSunny/openbeat/releases/latest), open it on your phone and allow the installation when Android asks. You need Android 8.0 or later.
+
+**Or build it yourself,** as described below. A build of your own is signed with a different key, so it does not install over the download, and the other way round.
 
 **You need**
 - JDK 17 or later (developed with JDK 21)
@@ -177,7 +179,23 @@ Building downloads Gradle and the libraries. The finished app itself never uses 
 sh gradlew testDebugUnitTest lintDebug
 ```
 
-Debug builds are signed with a key that belongs to your computer. An APK built on another computer will not install over yours, and uninstalling first deletes your data. For your own releases, set up [app signing](https://developer.android.com/studio/publish/app-signing).
+Debug builds are signed with a key that belongs to your computer. An APK built on another computer will not install over yours, and uninstalling first deletes your data.
+
+### Make a signed release
+
+You need a key store with your own signing key (`.jks`, `.keystore`, `.p12` or `.pfx`). On Windows:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\release.ps1 -KeyStore C:\path\to\key.jks
+```
+
+The script runs the tests and lint, builds the release, asks for the key store password, signs the APK and verifies it. The result is `build/release/OpenBeat-<version>.apk`. If the key store holds several keys, add `-Alias name`.
+
+On Linux and macOS, run `sh gradlew assembleRelease` and sign `app/build/outputs/apk/release/app-release-unsigned.apk` with `apksigner` from the Android build tools.
+
+- **Keep the key store and its password safe, with a backup.** Without them you cannot publish updates that install over earlier releases.
+- **Never commit them.** Git ignores these file types here, but keep the key store outside the project anyway.
+- **A release does not install over a debug build,** because the keys differ. Uninstalling the debug build deletes its data.
 
 ## Using the app
 
